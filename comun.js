@@ -21,14 +21,16 @@
     return clienteDb;
   }
 
-  var enAdmin = location.pathname.indexOf("/administradores/") !== -1;
-
+  var enAdmin = location.pathname.endsWith("/bienvenidaadmin.html") ||
+              location.pathname.endsWith("/usuariosregistrados.html") ||
+              location.pathname.endsWith("/historiadeusuarios.html") ||
+              location.pathname.endsWith("/reseñasdeusuarios.html");
   var SIN_LOGIN = false;
 
-  var LOGIN = SIN_LOGIN ? "../index.html" : "../acceso.html";
-  var INICIO_USUARIO = "../usuarios/bienvenidausuario.html";
-  var INICIO_ADMIN = "../administradores/bienvenidaadmin.html";
-  var PORTADA = "../index.html";
+var LOGIN = "acceso.html";
+var INICIO_USUARIO = "bienvenidausuario.html";
+var INICIO_ADMIN = "bienvenidaadmin.html";
+var PORTADA = "index.html";
 
   var LOGO = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiNQ3VMfQySk9nmjsa-rmown0yQLCHeQHEmL5Mos6XG0CVAzgaN-f7jCEFpNV5j_jij_7QXpq8c7VXq0wIdQoEKHBilBZWnd5sHvw4WgEE3dfg75qot8ME2CroAHWvxwg/s1600/";
 

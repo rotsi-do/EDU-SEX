@@ -123,10 +123,10 @@
 
   // A dónde va cada rol
   function irAlInicio(rol) {
-    location.href = (rol === "admin")
-      ? "administradores/bienvenidaadmin.html"
-      : "usuarios/bienvenidausuario.html";
-  }
+  location.href = (rol === "admin")
+    ? "bienvenidaadmin.html"
+    : "bienvenidausuario.html";
+}
 
   // ¿Hay conexión con Supabase?
   function hayConexion() {
