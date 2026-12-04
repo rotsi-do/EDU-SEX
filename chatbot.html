@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatbot</title>
+<style>
+  body{margin:0;display:flex;min-height:100vh;background:#fff1f6;font-family:"Segoe UI",system-ui,sans-serif;color:#4a3f5c}
+  aside{width:260px;flex-shrink:0;background:#fff;border-right:2px solid #e3d3ee;padding:20px;display:flex;flex-direction:column;gap:6px}
+  .quien{font-size:.85rem;margin:0 0 12px 10px;color:#5a4a78}
+  aside a{padding:12px 14px;border-radius:14px;color:#4a3f5c;text-decoration:none}
+  aside a:hover{background:#f5eefb}
+  aside a.activo{background:#e6d9f2;font-weight:700}
+  main{flex:1;padding:32px 40px;min-width:0;max-width:820px}
+  h1{margin:0 0 6px;color:#5a4a78;font-size:2rem}
+  h2{margin:0 0 20px;color:#2b2f8f;font-size:1.25rem}
+
+  .chat-contenedor{width:100%;height:calc(100vh - 190px);min-height:460px;background:#fff;border:2px solid #e3d3ee;
+    border-radius:22px;display:flex;flex-direction:column;overflow:hidden}
+  .chat-encabezado{background:#e6d9f2;color:#5a4a78;padding:14px 18px;font-weight:700}
+  .chat-mensajes{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .mensaje{max-width:82%;padding:10px 14px;border-radius:18px;font-size:.95rem;line-height:1.45;white-space:pre-line}
+  .mensaje-bot{background:#e6d9f2;color:#3b2f57;align-self:flex-start;border-bottom-left-radius:4px}
+  .mensaje-usuario{background:#fde0e2;color:#4a3f5c;align-self:flex-end;border-bottom-right-radius:4px}
+  .enlace{display:inline-block;margin-top:10px;padding:9px 16px;border-radius:14px;background:#c9b6ea;color:#3b2f57;font-weight:700;text-decoration:none}
+  .enlace:hover{background:#bba6e2}
+
+  .opciones{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px;max-height:130px;overflow-y:auto}
+  .opcion{background:#fff;color:#5a4a78;border:2px solid #e3d3ee;padding:6px 12px;border-radius:15px;cursor:pointer;font:inherit;font-size:.82rem;text-align:left}
+  .opcion:hover{background:#dbeaf8}
+
+  .chat-entrada{display:flex;padding:10px;border-top:2px solid #e3d3ee;background:#fffafd}
+  .chat-entrada input{flex:1;padding:10px 14px;border:2px solid #e3d3ee;border-radius:20px;font:inherit;color:#4a3f5c;background:#fff}
+  .chat-entrada button{margin-left:8px;padding:10px 18px;border:0;border-radius:20px;background:#c9b6ea;color:#3b2f57;font:inherit;font-weight:700;cursor:pointer}
+  .chat-entrada button:hover{background:#bba6e2}
+
+  .aviso{font-size:.82rem;margin:12px 0 0;text-align:center}
+  a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #9b8bd4;outline-offset:2px}
+  @media (max-width:760px){body{flex-direction:column}aside{width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:2px solid #e3d3ee}.quien{width:100%;margin:0}main{padding:22px 16px}.chat-contenedor{height:75vh}}
+</style>
+</head>
+<body>
+  <aside id="menu"></aside>
+
+  <main>
+    <h1>🤖 Chatbot</h1>
+    <h2>Resuelve tus dudas con calma</h2>
+
+    <div class="chat-contenedor">
+      <div class="chat-encabezado">Asistente de ayuda</div>
+      <div class="chat-mensajes" id="chatMensajes" role="log" aria-live="polite"></div>
+      <div class="opciones" id="opciones"></div>
+      <form class="chat-entrada" id="chatForm">
+        <input type="text" id="entrada" placeholder="Escribe tu pregunta..." autocomplete="off" maxlength="200" required aria-label="Tu pregunta">
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+    <p class="aviso">Información orientativa: no sustituye a un médico. No escribas datos personales.</p>
+  </main>
+
+<script src="../comun.js"></script>
+<script>
+  // 1. Entran usuarios con sesión (y se dibuja el menú)
+  const sesion = TP.entrar();
+  if (!sesion) throw 0;
+  TP.menu();
+
+  const chatMensajes = document.getElementById("chatMensajes");
+  const chatForm = document.getElementById("chatForm");
+  const entrada = document.getElementById("entrada");
+
+  // 2. Las 10 preguntas. "claves" son las palabras que el bot busca cuando la persona escribe
+  //    (en minúsculas y sin acentos). "tema" alimenta las Estadísticas: Cuidados, Métodos,
+  //    Embarazo adolescente u Otro. Para agregar una pregunta, copia un bloque y cámbialo.
+const FAQ = [
+    { pregunta: "¿Qué hago si alguien me obligó a tener relaciones?", tema: "Otro",
+      claves: ["abuso", "violencia", "me obligo", "sin mi consentimiento", "forzaron", "violaron", "violacion"],
+      respuesta: "No es tu culpa. Nadie tiene derecho a obligarte.\n\nBusca ayuda de un adulto de confianza o llama al número de emergencias de tu país (en México, el 911). En un centro de salud te pueden atender pronto, y la pastilla de emergencia funciona mejor mientras antes se tome." },
+    { pregunta: "¿Cómo sé si estoy embarazada?", tema: "Embarazo adolescente",
+      claves: ["como se si estoy", "sintoma", "senal", "nausea"],
+      respuesta: "Algunas señales son retraso de la regla, náuseas, cansancio, sueño, sensibilidad en los senos y ganas de orinar más seguido. Pero también pueden deberse a otras cosas.\n\nLa forma de saberlo es una prueba de embarazo, que se vende en farmacias. Para confirmarlo, ve a un centro de salud." },
+    { pregunta: "¿Qué hago si creo que estoy embarazada?", tema: "Embarazo adolescente",
+      claves: ["que hago", "creo que estoy", "creo estar"],
+      respuesta: "Respira, no estás sola. Estos pasos ayudan:\n1. Hazte una prueba de embarazo.\n2. Habla con una persona adulta de confianza.\n3. Ve a un centro de salud para que te orienten y te expliquen tus opciones, sin juicios." },
+    { pregunta: "¿Cuándo puedo hacerme la prueba de embarazo?", tema: "Embarazo adolescente",
+      claves: ["cuando hacer", "cuando me hago", "cuando puedo hacer", "cuando hacerme"],
+      respuesta: "Las pruebas de farmacia funcionan mejor a partir del día del retraso de la regla, o unos 15 días después de la relación. Si la haces antes, puede salir negativa aunque sí haya embarazo; en ese caso repítela unos días después." },
+    { pregunta: "¿Las pruebas de embarazo de farmacia son confiables?", tema: "Embarazo adolescente",
+      claves: ["confiable", "prueba casera", "falso", "salio negativ", "salio positiv"],
+      respuesta: "Si se usan bien y en el momento correcto, son bastante confiables. Pueden fallar si se hacen muy pronto, si la orina está muy diluida o si no se siguen las instrucciones.\n\nUn positivo casi siempre es real. Para confirmarlo, ve a un centro de salud." },
+    { pregunta: "¿Cómo se usa una prueba de embarazo?", tema: "Embarazo adolescente",
+      claves: ["como se usa", "como uso", "como se hace la prueba", "orina"],
+      respuesta: "Lo mejor es hacerla con la primera orina de la mañana. Sigue las instrucciones de la caja: normalmente se moja la punta con orina o se pone en un vasito limpio, y se espera el tiempo indicado, por lo general unos minutos. No leas el resultado después de mucho tiempo." },
+    { pregunta: "¿Puede retrasarse la regla sin estar embarazada?", tema: "Embarazo adolescente",
+      claves: ["retraso", "atrasada", "no me baja", "no me ha bajado", "irregular"],
+      respuesta: "Sí. En la adolescencia es común que los ciclos sean irregulares. El estrés, los cambios de peso, el ejercicio intenso o algunas enfermedades también pueden retrasarla.\n\nSi tuviste relaciones sin protección, hazte una prueba. Si el retraso es largo, consulta a un médico." },
+    { pregunta: "¿Qué es el embarazo adolescente?", tema: "Embarazo adolescente",
+      claves: ["que es el embarazo adolescente", "embarazo adolescente", "embarazo en la adolescencia"],
+      respuesta: "Es el embarazo que ocurre en una persona menor de 20 años, durante la adolescencia. Puede prevenirse con información, métodos anticonceptivos y apoyo, y quienes lo viven necesitan atención médica y acompañamiento sin juicios." },
+    { pregunta: "¿Puedo embarazarme en la primera relación?", tema: "Métodos",
+      claves: ["primera vez", "primera relacion"],
+      respuesta: "Sí. Se puede quedar embarazada desde la primera vez si no se usa un método anticonceptivo o si se usa mal." },
+    { pregunta: "¿Es seguro que él se retire antes de terminar?", tema: "Métodos",
+      claves: ["retir", "coito interrumpido", "sacarlo"],
+      respuesta: "No. Retirarse falla mucho, porque antes de terminar ya puede salir líquido con espermatozoides. Tampoco protege de infecciones de transmisión sexual." },
+    { pregunta: "¿Puedo embarazarme durante la regla?", tema: "Métodos",
+      claves: ["durante la regla", "en la regla", "en mi regla", "menstruacion", "periodo"],
+      respuesta: "Es menos probable, pero sí es posible, sobre todo si tus ciclos son irregulares o cortos, porque los espermatozoides pueden vivir varios días dentro del cuerpo. Tampoco te protege de infecciones." },
+    { pregunta: "¿Cuáles son mis días fértiles?", tema: "Métodos",
+      claves: ["ovul", "dias fertil", "calendario", "ritmo"],
+      respuesta: "Los días fértiles son los de alrededor de la ovulación, pero en la adolescencia los ciclos cambian mucho y es muy difícil calcularlos. Por eso contar días no es un método seguro para evitar un embarazo." },
+    { pregunta: "¿Puedo embarazarme sin penetración?", tema: "Métodos",
+      claves: ["sin penetracion", "ropa interior", "rozar", "frotar", "roce"],
+      respuesta: "Es poco probable, pero posible si hay semen cerca de la entrada de la vagina. Si ocurrió y te preocupa, hazte una prueba después del retraso y pregunta en un centro de salud." },
+    { pregunta: "¿Me puedo embarazar en una alberca o saltando después de la relación?", tema: "Métodos",
+      claves: ["alberca", "bano", "sentadilla", "saltar", "despues de la relacion", "lavarme"],
+      respuesta: "No son mitos que te protejan. Orinar, lavarte, saltar o hacer sentadillas después de la relación no evita el embarazo. Los espermatozoides entran muy rápido. Quedar embarazada en una alberca es muy poco probable, pero la relación sin protección sí es un riesgo." },
+    { pregunta: "¿Cómo se toman las pastillas anticonceptivas diarias?", tema: "Métodos",
+      claves: ["pastillas anticonceptivas", "pastilla anticonceptiva", "tomar la pastilla", "me olvide la pastilla", "anticonceptivas"],
+      respuesta: "Se toman todos los días a la misma hora, siguiendo las indicaciones del médico. Si olvidas una, pregunta qué hacer según el tipo de pastilla, porque el olvido baja su protección. No protegen de infecciones de transmisión sexual." },
+    { pregunta: "¿Qué es la pastilla de emergencia?", tema: "Métodos",
+      claves: ["pastilla de emergencia", "pastilla del dia siguiente", "emergencia", "dia siguiente", "pastilla"],
+      respuesta: "Es un método para reducir el riesgo de embarazo después de una relación sin protección o cuando falló el método. Funciona mejor mientras más pronto se tome, idealmente en las primeras 72 horas; algunas opciones sirven hasta 5 días.\n\nNo funciona si ya hay un embarazo, no protege de infecciones y no debe usarse como método de todos los días." },
+    { pregunta: "¿Qué efectos tiene la pastilla de emergencia?", tema: "Métodos",
+      claves: ["efectos de la pastilla", "efecto secundario", "vomit", "me hace dano"],
+      respuesta: "Puede causar náuseas, dolor de cabeza, cansancio o cambios en la siguiente regla, que puede llegar antes o después. Si vomitas en las 2 horas siguientes, consulta si necesitas otra dosis. Si tu regla se retrasa más de una semana, hazte una prueba." },
+    { pregunta: "¿Dónde puedo conseguir anticonceptivos o la pastilla de emergencia?", tema: "Métodos",
+      claves: ["donde consigo", "donde puedo conseguir", "donde las dan", "donde me dan", "gratis", "donde compro"],
+      respuesta: "En centros de salud y clínicas públicas suelen darlos gratis o a bajo costo, y los condones y la pastilla de emergencia también se venden en farmacias. Puedes pedir orientación sin juicios. Pregunta en tu centro de salud más cercano." },
+    { pregunta: "¿Qué métodos anticonceptivos existen?", tema: "Métodos",
+      claves: ["metodo", "anticonceptiv", "cuidarme", "protegerme"],
+      respuesta: "Hay varios: condón masculino y femenino, pastillas, parche, anillo vaginal, inyección, implante bajo la piel y DIU.\n\nEl condón es el único de esta lista que también protege de infecciones de transmisión sexual. En un centro de salud te ayudan a elegir el que más te conviene." },
+    { pregunta: "¿Cómo se usa correctamente el condón?", tema: "Métodos",
+      claves: ["condon", "preservativo", "como se pone"],
+      respuesta: "Revisa la fecha de caducidad y que el empaque esté sano. Ábrelo con los dedos, no con los dientes. Ponlo cuando el pene esté erecto, antes de cualquier contacto, apretando la punta para sacar el aire. Usa uno nuevo en cada relación y retíralo con cuidado, sosteniéndolo en la base." },
+    { pregunta: "¿Qué es el implante anticonceptivo?", tema: "Métodos",
+      claves: ["implante"],
+      respuesta: "Es una varilla pequeña que un profesional coloca bajo la piel del brazo. Libera hormonas y protege del embarazo durante varios años. Puede retirarse cuando quieras. No protege de infecciones, así que se recomienda usar condón." },
+    { pregunta: "¿Qué es el DIU?", tema: "Métodos",
+      claves: ["diu", "dispositivo intrauterino", "t de cobre"],
+      respuesta: "Es un pequeño dispositivo que un profesional coloca dentro del útero. Previene el embarazo por varios años y se puede quitar cuando quieras. No protege de infecciones, así que se recomienda usar condón. Un profesional de salud valora si es adecuado para ti." },
+    { pregunta: "¿Cómo funcionan la inyección, el parche y el anillo?", tema: "Métodos",
+      claves: ["inyeccion", "parche", "anillo vaginal", "anillo"],
+      respuesta: "Los tres liberan hormonas que evitan la ovulación. La inyección se aplica cada cierto tiempo (mensual o trimestral), el parche se cambia cada semana y el anillo se coloca en la vagina por un periodo y luego se retira. Ninguno protege de infecciones; un profesional te indica el uso correcto." },
+    { pregunta: "¿Qué es la doble protección?", tema: "Métodos",
+      claves: ["doble proteccion", "dos metodos", "usar dos"],
+      respuesta: "Es usar condón junto con otro método anticonceptivo, como pastillas o implante. Así te proteges mejor del embarazo y también de infecciones de transmisión sexual." },
+    { pregunta: "¿Cuál es el mejor método anticonceptivo para mí?", tema: "Métodos",
+      claves: ["mejor metodo", "cual metodo", "cual me conviene", "cual es el mejor"],
+      respuesta: "No hay uno mejor para todas las personas. Depende de tu salud, tu estilo de vida y qué tan cómodo te resulte usarlo. Un profesional de salud te explica las opciones y te ayuda a elegir. Si tienes relaciones, el condón conviene siempre." },
+    { pregunta: "¿Qué son las infecciones de transmisión sexual?", tema: "Métodos",
+      claves: ["infeccion de transmision", "enfermedades de transmision", "enfermedad", "vih", "sida", "contagio"],
+      respuesta: "Son infecciones que se transmiten por contacto sexual, como VPH, clamidia, sífilis o VIH. Algunas no dan síntomas al inicio. El condón ayuda a prevenirlas. Si tuviste una relación sin protección, pide una revisión en un centro de salud." },
+    { pregunta: "¿Cómo puedo evitar un embarazo?", tema: "Métodos",
+      claves: ["como evitar", "prevenir", "evitar un embarazo", "evitar el embarazo", "no embarazarme"],
+      respuesta: "La forma más segura es no tener relaciones sexuales. Si decides tenerlas, usa un método anticonceptivo todas las veces, idealmente condón más otro método. Si fallaron o no usaste ninguno, la pastilla de emergencia puede ayudar si se toma pronto." },
+    { pregunta: "¿Estoy muy joven para ser mamá? ¿Mi cuerpo está listo?", tema: "Embarazo adolescente",
+      claves: ["cuerpo listo", "edad ideal", "muy joven", "muy chica"],
+      respuesta: "El cuerpo puede embarazarse después de la primera menstruación, pero eso no significa que esté totalmente preparado: en la adolescencia hay más riesgos médicos y la vida cambia mucho. Con atención médica y apoyo se puede cuidar mejor tu salud." },
+    { pregunta: "¿Qué riesgos tiene el embarazo en la adolescencia?", tema: "Embarazo adolescente",
+      claves: ["riesgo", "peligro", "complicacion"],
+      respuesta: "Pueden aumentar el riesgo de anemia, presión alta, parto prematuro y bebé con bajo peso, sobre todo si no hay revisiones médicas. También puede afectar la escuela y el estado de ánimo.\n\nCon atención médica desde el inicio, muchos de estos riesgos se pueden reducir." },
+    { pregunta: "¿Cómo se lo digo a mis papás o a un adulto?", tema: "Otro",
+      claves: ["papa", "padres", "mama", "decirle", "contarle", "adulto", "como se lo digo"],
+      respuesta: "Algunas ideas:\n• Elige un momento tranquilo.\n• Si te da miedo hablar, puedes escribirlo en una carta o mensaje.\n• Puedes pedirle a otra persona de confianza que te acompañe.\n• Empieza por decir cómo te sientes.\n\nSi crees que alguien reaccionaría con violencia, habla primero con otro adulto de confianza, como una maestra, una orientadora o personal de salud." },
+    { pregunta: "¿Qué hago si mi pareja no quiere responsabilizarse o me dejó?", tema: "Otro",
+      claves: ["mi novio", "mi pareja", "me dejo", "no quiere", "el papa del bebe", "responsabilizarse"],
+      respuesta: "Es difícil, y no tienes que enfrentarlo sola. Apóyate en un adulto de confianza, en tu familia o en un centro de salud o de apoyo. Tienes derecho a atención médica, a seguir estudiando y a recibir apoyo, aunque tu pareja no esté presente." },
+    { pregunta: "¿Qué cuidados necesito si estoy embarazada?", tema: "Cuidados",
+      claves: ["cuidado", "que necesito", "cuidarme embarazada"],
+      respuesta: "Empieza las revisiones médicas lo antes posible, come variado, duerme bien, evita alcohol, tabaco y drogas, y no tomes medicinas sin que te las indique un médico. Pregunta también por el ácido fólico." },
+    { pregunta: "¿Cómo debo alimentarme durante el embarazo?", tema: "Cuidados",
+      claves: ["alimentacion", "comer", "dieta", "alimentarme", "aliment"],
+      respuesta: "Come variado: frutas, verduras, cereales integrales, legumbres, proteínas y lácteos, y toma suficiente agua. Cocina bien la carne, los huevos y el pescado, y lava bien frutas y verduras. Evita el alcohol. Pide a tu médico un plan según tu caso; no hace falta comer por dos." },
+    { pregunta: "¿Para qué sirve el ácido fólico y las vitaminas?", tema: "Cuidados",
+      claves: ["acido folico", "vitamina", "suplemento", "hierro"],
+      respuesta: "El ácido fólico ayuda a prevenir defectos en el desarrollo del cerebro y la columna del bebé, y conviene tomarlo desde antes o lo más pronto posible en el embarazo. El hierro ayuda a prevenir la anemia. Tu médico te indica cuáles tomar y en qué dosis." },
+    { pregunta: "¿Cada cuánto debo ir al médico durante el embarazo?", tema: "Cuidados",
+      claves: ["control prenatal", "revision", "consulta", "ultrasonido", "cada cuanto", "doctor"],
+      respuesta: "Lo ideal es empezar el control prenatal en cuanto sepas que estás embarazada. Normalmente son consultas mensuales, y más seguidas hacia el final. Ahí te revisan peso, presión, análisis y ultrasonidos, y te resuelven dudas." },
+    { pregunta: "¿Cuáles son las señales de alarma en el embarazo?", tema: "Cuidados",
+      claves: ["alarma", "urgencia", "sangrado", "dolor fuerte", "emergencia medica", "grave"],
+      respuesta: "Ve a urgencias si tienes sangrado, dolor fuerte en el vientre, fiebre, dolor de cabeza muy intenso, visión borrosa, hinchazón repentina de cara o manos, pérdida de líquido o si el bebé deja de moverse." },
+    { pregunta: "¿Qué pasa si tomo alcohol, fumo o uso drogas embarazada?", tema: "Cuidados",
+      claves: ["alcohol", "tabaco", "cigarro", "droga", "fumar", "tomar alcohol", "vapeo", "vape"],
+      respuesta: "Pueden dañar al bebé: aumentan el riesgo de parto prematuro, bajo peso y problemas en su desarrollo. Lo mejor es evitarlos por completo. Si te cuesta dejarlos, pide ayuda en un centro de salud, sin juicios." },
+    { pregunta: "¿Puedo tomar medicinas estando embarazada?", tema: "Cuidados",
+      claves: ["medicina", "medicamento", "paracetamol", "tomar algo", "pastilla para el dolor", "ibuprofeno"],
+      respuesta: "No te automediques. Algunos medicamentos pueden afectar al bebé. Antes de tomar cualquiera, incluso para dolor de cabeza o gripe, consulta a tu médico o farmacéutico y dile que estás embarazada." },
+    { pregunta: "¿Puedo hacer ejercicio estando embarazada?", tema: "Cuidados",
+      claves: ["ejercicio", "deporte", "gimnasio", "caminar"],
+      respuesta: "En general sí, y suele ayudar: caminar, estiramientos suaves o natación son buenas opciones. Evita deportes de contacto o con riesgo de caídas y detente si sientes dolor, mareo o sangrado. Pregunta primero a tu médico." },
+    { pregunta: "¿Se puede tener relaciones sexuales durante el embarazo?", tema: "Cuidados",
+      claves: ["relaciones durante el embarazo", "sexo embarazada", "relaciones embarazada", "tener relaciones estando"],
+      respuesta: "En un embarazo normal, normalmente sí, a menos que tu médico indique lo contrario. Si hay sangrado, dolor, pérdida de líquido o riesgo de parto prematuro, consulta primero. El condón sigue siendo útil para prevenir infecciones." },
+    { pregunta: "¿Es normal tener náuseas y vómito?", tema: "Cuidados",
+      claves: ["vomito", "mareo", "asco", "nauseas"],
+      respuesta: "Sí, son muy comunes en los primeros meses. Ayuda comer poco y seguido, evitar olores fuertes y tomar líquidos. Si vomitas mucho, no puedes comer ni beber o bajas de peso, ve al médico." },
+    { pregunta: "¿Cuánto dura el embarazo?", tema: "Embarazo adolescente",
+      claves: ["cuanto dura", "trimestre", "semanas", "meses de embarazo"],
+      respuesta: "Dura alrededor de 40 semanas, unos 9 meses, y se divide en tres trimestres de más o menos 3 meses cada uno. El parto puede ocurrir un poco antes o después." },
+    { pregunta: "¿Cuándo empiezo a sentir moverse al bebé?", tema: "Cuidados",
+      claves: ["se mueve", "patadas", "movimientos", "sentir al bebe"],
+      respuesta: "Por lo general se siente entre las semanas 16 y 22, y primero parecen burbujitas o aleteos. Más adelante se notan patadas. Si notas que se mueve mucho menos de lo habitual, acude a urgencias." },
+    { pregunta: "¿Puedo seguir estudiando si estoy embarazada?", tema: "Otro",
+      claves: ["estudi", "escuela", "clases", "prepa", "colegio", "correr", "expulsar"],
+      respuesta: "Sí, tienes derecho a seguir estudiando. Habla con tu orientadora o con la dirección de tu escuela para acordar horarios, permisos y apoyos. Si te ponen obstáculos, un adulto de confianza o un centro de apoyo puede ayudarte a defender ese derecho." },
+    { pregunta: "¿Qué opciones tengo si estoy embarazada?", tema: "Embarazo adolescente",
+      claves: ["opciones", "que puedo hacer", "decidir", "aborto", "interrumpir", "adopcion"],
+      respuesta: "Tienes derecho a recibir información clara, sin presión ni juicios. Las posibles decisiones, como continuar el embarazo o conocer las opciones legales disponibles donde vives, dependen de las leyes de tu lugar. En un centro de salud te explican cada una. Habla con un adulto de confianza y no decidas con miedo ni prisa." },
+    { pregunta: "¿Cómo es el parto? ¿Normal o cesárea?", tema: "Cuidados",
+      claves: ["parto", "cesarea", "dar a luz", "dolor del parto"],
+      respuesta: "El parto puede ser vaginal o por cesárea. Lo decide el equipo médico según tu salud y la del bebé, y no depende solo de tu edad. Durante tus consultas pregunta cómo será, a dónde ir cuando empiecen las contracciones y qué llevar." },
+    { pregunta: "¿Cómo es la lactancia materna?", tema: "Cuidados",
+      claves: ["lactancia", "amamantar", "leche", "pecho", "dar de comer al bebe"],
+      respuesta: "La leche materna es el mejor alimento para el bebé en sus primeros meses y ayuda a protegerlo de enfermedades. Al inicio puede costar y doler un poco; pide apoyo en tu centro de salud. Si tienes dudas sobre medicinas o enfermedades, consulta antes." },
+    { pregunta: "¿Cómo evito otro embarazo después del parto?", tema: "Métodos",
+      claves: ["despues del parto", "posparto", "otro embarazo", "otro bebe", "cuarentena"],
+      respuesta: "Se puede quedar embarazada de nuevo muy pronto, incluso amamantando y antes de que regrese la regla. Pregunta a tu médico qué método conviene tras el parto, como condón, implante, DIU o inyección, para tener un tiempo de recuperación." },
+    { pregunta: "Tengo miedo, estoy triste o me siento sola, ¿qué hago?", tema: "Otro",
+      claves: ["miedo", "triste", "ansiedad", "deprimida", "sola", "llorar", "angustia", "asustada"],
+      respuesta: "Lo que sientes es válido, y es normal tener miedo o sentirse abrumada. No tienes que cargar con esto sola: habla con un adulto de confianza, una orientadora o un centro de salud.\n\nSi sientes que no puedes más o piensas en hacerte daño, pide ayuda de inmediato a un adulto o llama al número de emergencias de tu país." },
+    { pregunta: "¿A dónde puedo ir para que me atiendan?", tema: "Otro",
+      claves: ["donde ir", "donde me atienden", "centro de salud", "clinica", "hospital", "imss", "confidencial"],
+      respuesta: "Puedes ir a un centro de salud, clínica u hospital público, o a servicios de salud para adolescentes. Ahí te pueden hacer pruebas, darte orientación y empezar tus revisiones. Puedes pedir que te atiendan con respeto y explicarte todo con claridad." }
+  ];
+
+  // 3. Respuestas cortas para saludos y agradecimientos (no cuentan en estadísticas)
+  const EXTRAS = {
+    "hola": "¡Hola! ¿En qué te puedo ayudar? Elige una pregunta o escribe la tuya.",
+    "gracias": "¡Con gusto! Si tienes otra duda, aquí estoy."
+  };
+
+  // 4. Agregar un mensaje al chat (textContent evita meter HTML por accidente)
+  function agregarMensaje(texto, clase) {
+    const burbuja = document.createElement("div");
+    burbuja.className = "mensaje " + clase;
+    burbuja.textContent = texto;
+    chatMensajes.append(burbuja);
+    chatMensajes.scrollTop = chatMensajes.scrollHeight;
+    return burbuja;
+  }
+
+  // 5. Dar una respuesta del FAQ y anotarla en Estadísticas e Historial
+  function responderFAQ(item, preguntaEscrita) {
+    agregarMensaje(item.respuesta, "mensaje-bot");
+    TP.tema(item.tema);
+    TP.historial(preguntaEscrita, item.tema);
+  }
+
+  // 6. Cuando no encuentra respuesta: avisa y ofrece el enlace a Gemini
+  function respuestaSinResultado(preguntaEscrita) {
+    const burbuja = agregarMensaje("No encontré una respuesta a esa pregunta. Puedes consultarla con una inteligencia artificial (Gemini); se abre en otra pestaña.\n\nRecuerda que una IA puede equivocarse y no sustituye a un profesional de salud.", "mensaje-bot");
+    const enlace = document.createElement("a");
+    enlace.className = "enlace";
+    enlace.href = "https://gemini.google.com";
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    enlace.textContent = "Ir a Gemini";
+    burbuja.append(document.createElement("br"), enlace);
+    chatMensajes.scrollTop = chatMensajes.scrollHeight;
+    TP.historial(preguntaEscrita, "Otro");
+  }
+
+  // 7. Buscar respuesta a lo que escribió la persona
+  function obtenerRespuestaBot(texto) {
+    const limpio = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    setTimeout(function () {
+      for (const item of FAQ) {
+        if (item.claves.some(function (c) { return limpio.includes(c); })) {
+          responderFAQ(item, texto);
+          return;
+        }
+      }
+      for (const clave in EXTRAS) {
+        if (limpio.includes(clave)) { agregarMensaje(EXTRAS[clave], "mensaje-bot"); return; }
+      }
+      respuestaSinResultado(texto);
+    }, 500);
+  }
+
+  // 8. Cuando escribe y presiona Enviar
+  chatForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const texto = entrada.value.trim();
+    if (!texto) return;
+    agregarMensaje(texto, "mensaje-usuario");
+    entrada.value = "";
+    obtenerRespuestaBot(texto);
+  });
+
+  // 9. Botones de preguntas rápidas: responden directo, sin buscar palabras
+  const zonaOpciones = document.getElementById("opciones");
+  FAQ.forEach(function (item) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "opcion";
+    boton.textContent = item.pregunta;
+    boton.addEventListener("click", function () {
+      agregarMensaje(item.pregunta, "mensaje-usuario");
+      setTimeout(function () { responderFAQ(item, item.pregunta); }, 500);
+    });
+    zonaOpciones.append(boton);
+  });
+
+  // 10. Mensaje de bienvenida
+  agregarMensaje("¡Hola, " + "! Soy el asistente de esta página. Elige una de las preguntas de abajo o escribe la tuya.", "mensaje-bot");
+</script>
+</body>
+</html>

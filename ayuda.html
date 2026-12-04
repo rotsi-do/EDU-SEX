@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ayuda</title>
+<style>
+  body{margin:0;display:flex;min-height:100vh;background:#fff1f6;font-family:"Segoe UI",system-ui,sans-serif;color:#4a3f5c}
+  aside{width:260px;flex-shrink:0;background:#fff;border-right:2px solid #e3d3ee;padding:20px;display:flex;flex-direction:column;gap:6px}
+  .quien{font-size:.85rem;margin:0 0 12px 10px;color:#5a4a78}
+  aside a{padding:12px 14px;border-radius:14px;color:#4a3f5c;text-decoration:none}
+  aside a:hover{background:#f5eefb}
+  aside a.activo{background:#e6d9f2;font-weight:700}
+  main{flex:1;padding:32px 40px;min-width:0;max-width:900px}
+  h1{margin:0 0 6px;color:#5a4a78;font-size:2rem}
+  h2{margin:0 0 18px;color:#2b2f8f;font-size:1.25rem}
+
+  .urgente{background:#fcebd6;border:2px solid #f0d9b8;border-radius:22px;padding:18px 22px;margin-bottom:22px}
+  .urgente h3{margin:0 0 8px;color:#5a4a78;font-size:1.1rem}
+  .urgente p{margin:0 0 6px;line-height:1.5}
+  .urgente .botones{margin-top:12px}
+
+  .barra{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+  .barra input{flex:1;min-width:200px;padding:11px 16px;border:2px solid #e3d3ee;border-radius:16px;font:inherit;color:#4a3f5c;background:#fff}
+  .btn{padding:10px 16px;border:0;border-radius:14px;background:#c9b6ea;color:#3b2f57;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn:hover{background:#bba6e2}
+  .btn.suave{background:#e6d9f2}
+  .btn.azul{background:#dbeaf8}
+
+  details{background:#fff;border:2px solid #e3d3ee;border-radius:18px;margin-bottom:12px;overflow:hidden}
+  details[open]{background:#fffafd}
+  summary{padding:14px 18px;cursor:pointer;font-weight:700;color:#5a4a78;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-size:1.3rem;line-height:1}
+  details[open] summary::after{content:"−"}
+  details p{margin:0;padding:0 18px 16px;line-height:1.55}
+
+  #sinResultados{display:none;background:#dbeaf8;border-radius:18px;padding:16px 20px;margin-bottom:16px}
+  .pie{background:#e6d9f2;border-radius:22px;padding:20px 22px;margin-top:22px}
+  .pie h3{margin:0 0 10px;color:#5a4a78}
+  .pie .botones{display:flex;flex-wrap:wrap;gap:10px}
+
+  a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #9b8bd4;outline-offset:2px}
+  @media (max-width:760px){body{flex-direction:column}aside{width:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:2px solid #e3d3ee}.quien{width:100%;margin:0}main{padding:22px 16px}}
+</style>
+</head>
+<body>
+  <aside id="menu"></aside>
+
+  <main>
+    <h1>❓ Ayuda</h1>
+    <h2>Resuelve tus dudas sobre la página</h2>
+
+    <section class="urgente" aria-labelledby="tituloUrgente">
+      <h3 id="tituloUrgente">¿Necesitas ayuda urgente?</h3>
+      <p>Si estás en peligro, sufriste violencia o te sientes muy mal, llama al <strong>911</strong> (emergencias en México) o acude a un servicio de urgencias.</p>
+      <p>Si tienes dudas sobre tu embarazo o tu salud, ve a un centro de salud o habla con un adulto de confianza. No estás sola.</p>
+      <div class="botones">
+        <a class="btn" href="centrosdeapoyo.html">Ver centros de apoyo</a>
+        <a class="btn suave" href="contactos.html">Ver contactos</a>
+      </div>
+    </section>
+
+    <div class="barra">
+      <input type="search" id="buscador" placeholder="Busca una duda, por ejemplo: contraseña" aria-label="Buscar en la ayuda">
+      <button class="btn suave" id="abrirTodas" type="button">Abrir todas</button>
+      <button class="btn suave" id="cerrarTodas" type="button">Cerrar todas</button>
+    </div>
+
+    <div id="sinResultados">No encontramos nada con esa búsqueda. Prueba con otra palabra o pregúntale al <a href="chatbot.html">chatbot</a>.</div>
+    <div id="lista"></div>
+
+    <section class="pie">
+      <h3>¿Sigues con dudas?</h3>
+      <div class="botones">
+        <a class="btn" href="chatbot.html">🤖 Hablar con el chatbot</a>
+        <a class="btn azul" href="informacion.html">ℹ️ Ir a Información</a>
+      </div>
+    </section>
+  </main>
+
+<script src="../comun.js"></script>
+<script>
+  // 1. Solo entra quien inició sesión (y se dibuja el menú)
+  const sesion = TP.entrar();
+  if (!sesion) throw 0;
+  TP.menu();
+
+  // 2. Las preguntas de ayuda. Para agregar una, copia un bloque y cámbialo.
+  const AYUDA = [
+    { pregunta: "¿Cómo creo una cuenta?",
+      respuesta: "En la página de inicio de sesión, entra a la pestaña \"Crear cuenta\". Escribe un usuario, un correo y una contraseña de al menos 6 caracteres, y presiona el botón. Después inicia sesión con tus datos." },
+    { pregunta: "Olvidé mi contraseña, ¿qué hago?",
+      respuesta: "Por ahora la página no tiene recuperación de contraseña. Pídele a un administrador del equipo que elimine tu cuenta y vuelve a crear una nueva con el mismo usuario." },
+    { pregunta: "¿Cómo cambio mi correo?",
+      respuesta: "Entra a Configuración, escribe tu nuevo correo y confirma con tu contraseña. Después presiona \"Guardar correo\"." },
+    { pregunta: "¿Cómo uso el chatbot?",
+      respuesta: "Entra al Chatbot y elige una de las preguntas de los botones, o escribe tu duda en la caja de texto y presiona Enviar. El chatbot busca palabras clave en lo que escribes y te responde." },
+    { pregunta: "El chatbot no entiende mi pregunta, ¿qué hago?",
+      respuesta: "Prueba escribiéndola con otras palabras, más cortas. Si aun así no la encuentra, te muestra un botón \"Ir a Gemini\" para consultarla con una inteligencia artificial. Recuerda que una IA puede equivocarse y no sustituye a un profesional de salud." },
+    { pregunta: "¿Qué datos guarda la página?",
+      respuesta: "Guarda tu usuario, tu correo y tu contraseña en este navegador para que puedas iniciar sesión. Por tu seguridad, no uses tu nombre real como usuario y no escribas datos personales en el chat." },
+    { pregunta: "¿La información de la página reemplaza a un médico?",
+      respuesta: "No. La información es para orientarte y aprender. Para un diagnóstico, un tratamiento o una emergencia debes acudir con personal de salud." },
+    { pregunta: "¿Cómo cierro sesión?",
+      respuesta: "Presiona \"Cerrar sesión\" en el menú de la izquierda. Es importante hacerlo si usas una computadora compartida." }
+  ];
+
+  const lista = document.getElementById("lista");
+
+  // 3. Crear una tarjeta desplegable por cada pregunta
+  AYUDA.forEach(function (item) {
+    const detalle = document.createElement("details");
+    const titulo = document.createElement("summary");
+    titulo.textContent = item.pregunta;
+    const texto = document.createElement("p");
+    texto.textContent = item.respuesta;
+    detalle.append(titulo, texto);
+    lista.append(detalle);
+  });
+
+  // 4. Quitar mayúsculas y acentos para comparar textos
+  function limpiar(t) {
+    return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  // 5. Buscador: muestra solo las preguntas que contienen lo que escribes
+  const buscador = document.getElementById("buscador");
+  const sinResultados = document.getElementById("sinResultados");
+  buscador.addEventListener("input", function () {
+    const busqueda = limpiar(buscador.value.trim());
+    let visibles = 0;
+    lista.querySelectorAll("details").forEach(function (d) {
+      const coincide = limpiar(d.textContent).includes(busqueda);
+      d.style.display = coincide ? "" : "none";
+      if (coincide) visibles++;
+    });
+    sinResultados.style.display = visibles === 0 ? "block" : "none";
+  });
+
+  // 6. Abrir o cerrar todas
+  function abrirOCerrar(abrir) {
+    lista.querySelectorAll("details").forEach(function (d) { d.open = abrir; });
+  }
+  document.getElementById("abrirTodas").addEventListener("click", function () { abrirOCerrar(true); });
+  document.getElementById("cerrarTodas").addEventListener("click", function () { abrirOCerrar(false); });
+</script>
+</body>
+</html>
